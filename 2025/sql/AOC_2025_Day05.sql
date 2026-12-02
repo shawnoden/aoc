@@ -1288,7 +1288,7 @@ WHERE rn = 1 AND isFresh = 1
 /**********************************************************************/
 
 /* PART 2 */
-
+DROP TABLE IF EXISTS #tmpOverlappingNumbers
 CREATE TABLE #tmpOverlappingNumbers ( id int identity )
 
 SELECT SUM(newNumsInRange)
@@ -1300,7 +1300,7 @@ FROM (
 				THEN tif1.numsInRange - ( (tif1.startNum - tif2.startNum) + (tif1.endNum - tif2.endNum) )
 			/** Overlaps end. **/
 			WHEN tif2.startNum >= tif1.startNum AND tif2.endNum >= tif1.endNum 
-				THEN (tif1.startNum - tif2.startNum) + (tif1.endNum - tif2.endNum)
+				THEN  tif1.numsInRange - ( (tif2.startNum - tif1.startNum) + (tif2.endNum - tif1.endNum) )
 			/** Overlaps contained **/
 			WHEN tif2.startNum >= tif1.startNum AND tif2.endNum <= tif1.endNum 
 				THEN tif1.numsInRange - (tif2.endNum - tif2.startNum)
@@ -1314,6 +1314,8 @@ FROM (
 		AND tif1.endNum >= tif2.startNum
 		AND tif1.id < tif2.id
 ) s1
+
+
 
 4,615,470,537,665
 
