@@ -11,8 +11,8 @@ DECLARE @rawFile varchar(max)
 
 /** Read the file into a string **/
 SELECT @rawFile = BulkColumn
-FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day01_input_test.txt', SINGLE_CLOB) AS inputFile /** TEST INPUT **/
---FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day01_input.txt', SINGLE_CLOB) AS inputFile  /** PROD INPUT **/
+--FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day01_input_test.txt', SINGLE_CLOB) AS inputFile /** TEST INPUT **/
+FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day01_input.txt', SINGLE_CLOB) AS inputFile  /** PROD INPUT **/
 
 SELECT
     ordinal AS LineNumber,
@@ -24,7 +24,7 @@ FROM STRING_SPLIT(
     1
 );
 /*** Check input ***/
-SELECT * FROM #puzzleInput
+--SELECT * FROM #puzzleInput
 
 /**********************************************************************/
 
@@ -43,23 +43,27 @@ FROM topThree
 
 
 /*
-??? = CORRECT|INCORRECT.
+41573070 = That's the right answer! You are one gold star closer to collecting the present supplies. .
 */
 
 /**********************************************************************/
 
 /* PART 2 */
 
-
-/* CLEAR RESULTS
-UPDATE #tmpInstructions SET instr = NULL
-*/
+/** Find a count of the unique nums and get the bottom 3 **/
+;WITH bottomThree AS (
+    SELECT LineText, COUNT(*) AS cnt
+    FROM #puzzleInput
+    GROUP BY LineText
+    ORDER BY cnt ASC
+    OFFSET 0 ROWS FETCH FIRST 3 ROWS ONLY
+)
+SELECT PRODUCT(CAST(LineText AS BIGINT)) AS ProductOfBottom3
+FROM bottomThree
 
 /*
-??? = INCORRECT, TOO HIGH/LOW.
-
+171338496 = CORRECT! That's the right answer! You are one gold star closer to collecting the present supplies.
 */
-
 
 /*
 NOTES:
@@ -90,10 +94,17 @@ Gotta love AOC.
 
 ---
 
+Wow! Right answer. Guess they're taking it easy on us to start this year.
+
+On to Part 2.
 
 Part 2:
+Part 2 was just reversing the order of part 1. Easy peasy. Right answer on first try.
+
+Day 1 is in the books.
 
 Lesson Learned:
+Sometimes AOC doesn't try to trick you. But you still WAY overthing the thing. :-/
 
 */
 
@@ -148,6 +159,12 @@ In this list, the three most common IDs are 76, 57, and 43. Surely, these are th
 Analyze your list of IDs. What do you get if you multiply together the three IDs which appear most often?
 
 --- Part Two ---
+That worked perfectly! The Elves quickly locate all the contraptions, apparatuses, and gizmos they need.
 
+While they're loaded onto the train, you go to help the Elves looking for the remaining three types of things they need: thingamabobs, thingamajigs, and screws. One of the Elves vaguely recalls her grandfather complaining about how he had to walk all the way across the shed every time he needed a thingamajig, thingamabob, or a screw, since there were always so few containers of each.
 
-********************/
+This time, you'll need to identify the three least common IDs in the list. In the example list above, the three least common IDs are 45, 78, and 55; these multiply together to produce 193050.
+
+Analyze your list of IDs again. What do you get if you multiply together the three IDs which appear least often?
+
+*/
