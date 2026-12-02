@@ -6,25 +6,41 @@ DECLARE @inp varchar(max) = ''
 */
 /**** BOILERPLATE PUZZLE INPUT ****/
 DROP TABLE IF EXISTS #puzzleInput
-CREATE TABLE #puzzleInput ( linenum int identity, instr varchar(10) )
 
-BULK INSERT #puzzleInput
-/** TEST **/
-FROM 'C:\dev\aoc\2026\sql\AOC_2026_Day01_test.txt'
-/** PROD **/
--- FROM 'C:\dev\aoc\2026\sql\AOC_2026_Day01.txt'
+DECLARE @rawFile varchar(max)
 
-/*** Cleanup input ***/
-/* Strip non-printable characters (ie CRLF) */
-UPDATE #puzzleInput
-SET instr =  REGEXP_REPLACE(instr, '[^\x20-\x7E]', '')
+/** Read the file into a string **/
+SELECT @rawFile = BulkColumn
+FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day01_input_test.txt', SINGLE_CLOB) AS inputFile /** TEST INPUT **/
+--FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day01_input.txt', SINGLE_CLOB) AS inputFile  /** PROD INPUT **/
 
+SELECT
+    ordinal AS LineNumber,
+    value AS LineText
+INTO #puzzleInput
+FROM STRING_SPLIT(
+    TRIM(CHAR(10) FROM REPLACE(@RawFile, CHAR(13), '')),
+    CHAR(10),
+    1
+);
 /*** Check input ***/
 SELECT * FROM #puzzleInput
 
 /**********************************************************************/
 
 /* PART 1 */
+
+/** Find a count of the unique nums and get the top 3 **/
+;WITH topThree AS (
+    SELECT LineText, COUNT(*) AS cnt
+    FROM #puzzleInput
+    GROUP BY LineText
+    ORDER BY cnt DESC
+    OFFSET 0 ROWS FETCH FIRST 3 ROWS ONLY
+)
+SELECT PRODUCT(CAST(LineText AS BIGINT)) AS ProductOfTop3
+FROM topThree
+
 
 /*
 ??? = CORRECT|INCORRECT.
@@ -54,9 +70,25 @@ I thought about whether or not this would be cheating, but:
 2) I'm kinda curious to see how it helps. It's already made me rething how I was setting up
 the instructions.
 
+- My initial go with BULK INSERT didn't work. Switching to another method.
+- REGEXP_SPLIT_TO_TABLE doesn't allow for varchar(max), so I had to switch to STRING_SPLIT. Thanks AI. :-)
 
+I now have my input parser for the year. Time for the puzzle.
 
 Part 1:
+This sounds easy, which is usually a big red flag in these puzzles. All it wants me to do is find the 3 most
+common IDs in the list and multiply them together. I can do that with a simple GROUP BY and COUNT, then
+ORDER BY COUNT DESC, and take the top 3. Then I can multiply them together.
+
+---
+
+My first attempt works with the test data, but if the last several years of this have taught me anything, it's
+that there's always some twist in the way the puzzle works. I'm reading it, but I don't see anything about how
+to deal with ties in the top 3. If there are 6 rows with the highest count, which one do I pick?
+
+Gotta love AOC.
+
+---
 
 
 Part 2:
