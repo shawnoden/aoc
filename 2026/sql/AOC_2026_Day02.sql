@@ -1,9 +1,7 @@
 /***** DAY 2 *****/
 /* https://adventofcode.com/2026/day/2 */
+
 /* SETUP */
-/*
-DECLARE @inp varchar(max) = ''
-*/
 /**** BOILERPLATE PUZZLE INPUT ****/
 DROP TABLE IF EXISTS #puzzleInput
 
@@ -11,28 +9,68 @@ DECLARE @rawFile varchar(max)
 
 /** Read the file into a string **/
 SELECT @rawFile = BulkColumn
-FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day02_input_test.txt', SINGLE_CLOB) AS inputFile /** TEST INPUT **/
---FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day02_input.txt', SINGLE_CLOB) AS inputFile  /** PROD INPUT **/
+--FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day02_input_test.txt', SINGLE_CLOB) AS inputFile /** TEST INPUT **/
+FROM OPENROWSET(BULK 'C:\dev\aoc\2026\sql\AOC_2026_Day02_input.txt', SINGLE_CLOB) AS inputFile  /** PROD INPUT **/
 
 SELECT
-    ordinal AS LineNumber,
-    value AS LineText
+      s.value+1 AS LineNumber
+    , SUBSTRING(@rawFile, s.value, 1) AS LineText
+    , fromPrev = 0
 INTO #puzzleInput
-FROM STRING_SPLIT(
-    TRIM(CHAR(10) FROM REPLACE(@RawFile, CHAR(13), '')),
-    CHAR(10),
-    1
-);
+FROM GENERATE_SERIES(1, CAST(LEN(@rawFile) AS INT)) AS s;
+
+/** Insert starting color into the first row **/
+INSERT INTO #puzzleInput (LineNumber, LineText, fromPrev)
+VALUES (1, 'r', 0)
+
 /*** Check input ***/
-SELECT * FROM #puzzleInput
+--SELECT * FROM #puzzleInput
 
 /**********************************************************************/
 
 /* PART 1 */
+/** Create a translation table to find the distance from the previous color. */
+DROP TABLE IF EXISTS #translationTable
+CREATE TABLE #translationTable (
+    CurrentColor char(1),
+    PreviousColor char(1),
+    Distance int
+)
+
+INSERT INTO #translationTable (CurrentColor, PreviousColor, Distance)
+VALUES
+      ('r', 'r', 6), ('r', 'o', 5), ('r', 'y', 4), ('r', 'g', 3), ('r', 'b', 2), ('r', 'v', 1)
+    , ('o', 'r', 1), ('o', 'o', 6), ('o', 'y', 5), ('o', 'g', 4), ('o', 'b', 3), ('o', 'v', 2)
+    , ('y', 'r', 2), ('y', 'o', 1), ('y', 'y', 6), ('y', 'g', 5), ('y', 'b', 4), ('y', 'v', 3)
+    , ('g', 'r', 3), ('g', 'o', 2), ('g', 'y', 1), ('g', 'g', 6), ('g', 'b', 5), ('g', 'v', 4)
+    , ('b', 'r', 4), ('b', 'o', 3), ('b', 'y', 2), ('b', 'g', 1), ('b','b' ,6 ), ('b','v' ,5 )
+    , ('v','r' ,5 ), ('v','o' ,4 ), ('v','y' ,3 ), ('v','g' ,2 ), ('v','b' ,1 ), ('v','v' ,6 )
+
+/** Check the translation table **/
+--SELECT * FROM #translationTable
+
+/* Update all columns based on the LineText value for that row. */
+UPDATE #puzzleInput
+SET fromPrev = (
+    SELECT ISNULL(Distance,0)
+    FROM #translationTable
+    WHERE CurrentColor = LineText
+        AND PreviousColor = (
+            SELECT TOP 1 LineText
+            FROM #puzzleInput AS p2
+            WHERE p2.LineNumber = #puzzleInput.LineNumber-1
+            ORDER BY LineNumber DESC
+        )
+)
+WHERE #puzzleInput.LineNumber > 1
+
+/** Check the input again **/
+SELECT SUM(fromPrev) FROM #puzzleInput
+
 
 
 /*
-ANSWER: ??? = INCORRECT, TOO HIGH/LOW.
+ANSWER: 3645 = That's the right answer! You are one gold star closer to collecting the present supplies.
 */
 
 /**********************************************************************/
@@ -50,6 +88,29 @@ Day 1 was too easy. And no tricks. I wonder when they're gonna hit us with it.
 
 Part 1:
 Interesting. We have some translation to do here.
+Pattern: roygbrv < Always start at r. Follow directions to next color. Count distance traveled.
+
+First step is to get the directions into a table. My boilerplate changes slightly, but most stays the same.
+
+Oh, I think this may be easy. We aren't dealing with a lot of columns, so I can just add a translation for
+each letter that gives its distance to the next letter.
+
+r -> o=1, y=2, g=3, b=4, v=5, r=6
+o -> y=1, g=2, b=3, v=4, r=5, o=6
+y -> g=1, b=2, v=3, r=4, o=5, y=6
+g -> b=1, v=2, r=3, o=4, y=5, g=6
+b -> v=1, r=2, o=3, y=4, g=5, b=6
+v -> r=1, o=2, y=3, g=4, b=5, v=6
+
+Update my temp table with the distance to the next color. Then just sum it up.
+
+---
+
+Nice. After doing the translation and switching logic to check previous distance instead of next distance,
+I was able to sum it up.
+
+On to Part 2.
+
 
 Part 2:
 
@@ -99,4 +160,6 @@ A robot with program roygbv would travel a total distance of 11.
 A robot with program vbgyor would travel a total distance of 30.
 A robot with program vvvvvv would travel a total distance of 35.
 However, the robot's actual program is much longer. Starting at a red waypoint, what distance would the program cause the robot to travel?
+
+
 */
